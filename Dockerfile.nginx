@@ -1,0 +1,19 @@
+# ── Cricket Registration – nginx Frontend ─────────────────────────────────────
+FROM nginx:alpine
+
+# apache2-utils provides htpasswd for admin password generation at startup
+RUN apk add --no-cache apache2-utils
+
+# Static files
+COPY index.html admin.html /usr/share/nginx/html/
+
+# Kubernetes-aware nginx config (proxies /api/ to cricket-backend service)
+COPY nginx.k8s.conf /etc/nginx/conf.d/default.conf
+
+# Startup script that generates .htpasswd from env vars
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 80
+
+ENTRYPOINT ["/entrypoint.sh"]
