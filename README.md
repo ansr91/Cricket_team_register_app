@@ -29,3 +29,5 @@ eval $(minikube docker-env)
 make build
 make create-secrets ADMIN_USER=admin ADMIN_PASSWORD=yourpassword
 make deploy
+#To forward port using public address
+kubectl port-forward svc/cricket-frontend 8080:80 --address 0.0.0.0 &
