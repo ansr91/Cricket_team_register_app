@@ -1,0 +1,63 @@
+# ── Flask Backend ─────────────────────────────────────────────────────────────
+# Image is built locally into Minikube's Docker daemon – no registry needed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cricket-backend
+  labels:
+    app: cricket-backend
+spec:
+  replicas: 1                  # Keep at 1 – JSON file does not support concurrent writers
+  selector:
+    matchLabels:
+      app: cricket-backend
+  template:
+    metadata:
+      labels:
+        app: cricket-backend
+    spec:
+      containers:
+        - name: cricket-backend
+          image: cricket-backend:latest
+          imagePullPolicy: Never        # Use image built inside Minikube – never pull from registry
+          ports:
+            - containerPort: 5000
+          volumeMounts:
+            - name: data-volume
+              mountPath: /app/data        # registrations.json lives here
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+          livenessProbe:
+            httpGet:
+              path: /api/registrations
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/registrations
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: data-volume
+          persistentVolumeClaim:
+            claimName: cricket-data-pvc
+---
+# ClusterIP Service – only reachable inside the cluster (nginx proxies to it)
+apiVersion: v1
+kind: Service
+metadata:
+  name: cricket-backend
+spec:
+  selector:
+    app: cricket-backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+  type: ClusterIP

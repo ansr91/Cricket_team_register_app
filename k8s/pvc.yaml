@@ -1,0 +1,13 @@
+# Persistent volume so registrations.json survives pod restarts
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cricket-data-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce          # One pod at a time (matches single gunicorn worker)
+  resources:
+    requests:
+      storage: 100Mi
+  # Minikube provides "standard" StorageClass automatically – no change needed
